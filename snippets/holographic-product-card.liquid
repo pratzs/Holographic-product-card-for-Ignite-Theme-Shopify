@@ -1,0 +1,93 @@
+{%- comment -%}
+  Holographic Product Card for Shopify Ignite Theme
+
+  Usage in a product grid loop:
+    {%- render 'holographic-product-card', product: product -%}
+
+  Required assets (include these in your theme head or main layout once):
+    {{ 'component-holographic-card.css' | asset_url | stylesheet_tag }}
+    {{ 'holographic-card.js' | asset_url | script_tag }}
+
+  Parameters:
+    - product: Product object (required)
+    - show_vendor: boolean (optional, default false)
+    - show_secondary_image: boolean (optional, default true)
+{%- endcomment -%}
+
+{%- liquid
+  assign card_product = product
+  assign show_vendor = show_vendor | default: false
+  assign show_secondary_image = show_secondary_image | default: true
+  if card_product == blank
+    render 'icon-error'
+    echo '<!-- holographic-product-card: missing product -->'
+    break
+  endif
+
+  assign first_image = card_product.featured_media
+  assign second_image = nil
+  if show_secondary_image and card_product.media.size > 1
+    assign second_image = card_product.media[1]
+  endif
+
+  assign product_url = card_product.url
+  if collection
+    assign product_url = card_product.url | within: collection
+  endif
+
+  assign current_variant = card_product.selected_or_first_available_variant
+  assign price = current_variant.price | default: card_product.price
+  assign compare_at_price = current_variant.compare_at_price | default: card_product.compare_at_price
+  assign on_sale = false
+  if compare_at_price > price and compare_at_price != blank
+    assign on_sale = true
+  endif
+-%}
+
+<article class="holo-card" data-holo-card data-product-id="{{ card_product.id }}" aria-label="{{ card_product.title | escape }}">
+  <a class="holo-card__link" href="{{ product_url }}" aria-hidden="false" tabindex="0">
+    <div class="holo-card__media">
+      {%- if first_image -%}
+        <img
+          class="holo-card__image holo-card__image--primary"
+          src="{{ first_image | image_url: width: 800 }}"
+          srcset="{{ first_image | image_url: width: 360 }} 360w, {{ first_image | image_url: width: 533 }} 533w, {{ first_image | image_url: width: 720 }} 720w, {{ first_image | image_url: width: 940 }} 940w, {{ first_image | image_url: width: 1066 }} 1066w"
+          sizes="(min-width: 990px) 320px, (min-width: 750px) 33vw, 50vw"
+          alt="{{ first_image.alt | escape }}"
+          loading="lazy"
+        >
+      {%- else -%}
+        <div class="holo-card__placeholder" role="img" aria-label="{{ card_product.title | escape }}"></div>
+      {%- endif -%}
+
+      {%- if second_image -%}
+        <img
+          class="holo-card__image holo-card__image--secondary"
+          src="{{ second_image | image_url: width: 800 }}"
+          srcset="{{ second_image | image_url: width: 360 }} 360w, {{ second_image | image_url: width: 533 }} 533w, {{ second_image | image_url: width: 720 }} 720w"
+          sizes="(min-width: 990px) 320px, (min-width: 750px) 33vw, 50vw"
+          alt="{{ second_image.alt | escape }}"
+          loading="lazy"
+        >
+      {%- endif -%}
+
+      <span class="holo-card__sheen" aria-hidden="true"></span>
+      <span class="holo-card__sparkles" aria-hidden="true"></span>
+    </div>
+
+    <div class="holo-card__meta">
+      {%- if show_vendor and card_product.vendor != blank -%}
+        <div class="holo-card__vendor">{{ card_product.vendor }}</div>
+      {%- endif -%}
+      <h3 class="holo-card__title">{{ card_product.title }}</h3>
+      <div class="holo-card__price">
+        <span class="holo-card__price-current">{{ price | money }}</span>
+        {%- if on_sale -%}
+          <span class="holo-card__price-compare">{{ compare_at_price | money }}</span>
+          <span class="holo-card__badge" aria-label="On sale">Sale</span>
+        {%- endif -%}
+      </div>
+    </div>
+  </a>
+</article>
+
